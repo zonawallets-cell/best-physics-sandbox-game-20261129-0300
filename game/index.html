@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tumbleworks — Physics Sandbox</title>
+<style>
+  :root {
+    --panel: rgba(16, 24, 40, 0.92);
+    --panel-edge: rgba(255, 255, 255, 0.14);
+    --ink: #eef3ff;
+    --muted: #a9b6d3;
+    --accent: #ffcf3f;
+    --accent2: #5ee6a8;
+    --danger: #ff6b5e;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #0d1526;
+    font-family: "Segoe UI", system-ui, -apple-system, Arial, sans-serif; color: var(--ink); }
+  #game { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+  .panel { background: var(--panel); border: 1px solid var(--panel-edge); border-radius: 12px;
+    box-shadow: 0 6px 24px rgba(0,0,0,0.35); backdrop-filter: blur(4px); }
+  /* ---- top HUD ---- */
+  #hud { position: fixed; top: 10px; left: 50%; transform: translateX(-50%);
+    display: flex; gap: 18px; align-items: center; padding: 8px 16px; z-index: 5;
+    font-size: 14px; white-space: nowrap; }
+  #hud .brand { font-weight: 800; letter-spacing: 0.5px; color: var(--accent); font-size: 17px; }
+  #hud .stat b { color: var(--accent2); }
+  #hud .stat .lbl { color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: 1px; }
+  /* ---- left toolbar ---- */
+  #toolbar { position: fixed; left: 10px; top: 64px; z-index: 5; padding: 10px; width: 148px; }
+  #toolbar h2 { margin: 2px 4px 8px; font-size: 11px; text-transform: uppercase; letter-spacing: 1.5px; color: var(--muted); }
+  .tool { display: flex; align-items: center; gap: 9px; width: 100%; margin: 3px 0; padding: 8px 9px;
+    background: rgba(255,255,255,0.06); border: 1px solid transparent; border-radius: 9px;
+    color: var(--ink); font-size: 13px; cursor: pointer; text-align: left; }
+  .tool:hover { background: rgba(255,255,255,0.13); }
+  .tool.active { background: rgba(255, 207, 63, 0.22); border-color: var(--accent); }
+  .tool .swatch { width: 20px; height: 20px; flex: none; border-radius: 4px; }
+  .tool .key { margin-left: auto; color: var(--muted); font-size: 11px; }
+  .tool-sep { height: 1px; background: var(--panel-edge); margin: 8px 2px; }
+  .tool-row { display: flex; gap: 6px; }
+  .tool-row .tool { justify-content: center; padding: 7px 4px; font-size: 12px; }
+  /* ---- right challenge panel ---- */
+  #challenge { position: fixed; right: 10px; top: 64px; z-index: 5; padding: 12px; width: 228px; }
+  #challenge h2 { margin: 0 0 4px; font-size: 15px; color: var(--accent); }
+  #challenge p { margin: 4px 0 8px; font-size: 13px; line-height: 1.45; color: var(--ink); }
+  #challenge .goal { font-size: 13px; color: var(--accent2); font-weight: 700; }
+  #challenge .hint { font-size: 12px; color: var(--muted); }
+  .chal-btn { display: block; width: 100%; margin: 4px 0; padding: 8px; border-radius: 8px;
+    border: 1px solid var(--panel-edge); background: rgba(255,255,255,0.07); color: var(--ink);
+    font-size: 13px; cursor: pointer; text-align: left; }
+  .chal-btn:hover { background: rgba(255,255,255,0.14); }
+  .chal-btn.active { border-color: var(--accent2); background: rgba(94, 230, 168, 0.16); }
+  /* ---- bottom control bar ---- */
+  #controls { position: fixed; left: 50%; bottom: 10px; transform: translateX(-50%); z-index: 5;
+    display: flex; gap: 8px; align-items: center; padding: 8px 12px; font-size: 13px; }
+  #controls button { padding: 7px 11px; border-radius: 8px; border: 1px solid var(--panel-edge);
+    background: rgba(255,255,255,0.07); color: var(--ink); font-size: 13px; cursor: pointer; }
+  #controls button:hover { background: rgba(255,255,255,0.15); }
+  #controls button.on { background: rgba(255, 207, 63, 0.25); border-color: var(--accent); }
+  #controls button.danger { background: rgba(255, 107, 94, 0.18); }
+  #controls label { color: var(--muted); font-size: 12px; display: flex; align-items: center; gap: 5px; }
+  #controls input[type=range] { width: 90px; accent-color: var(--accent); }
+  /* ---- banner + help ---- */
+  #banner { position: fixed; left: 50%; top: 34%; transform: translate(-50%, -50%); z-index: 6;
+    padding: 18px 30px; text-align: center; display: none; }
+  #banner h1 { margin: 0; font-size: 30px; color: var(--accent); }
+  #banner p { margin: 6px 0 0; font-size: 15px; }
+  #help { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 7;
+    padding: 20px 24px; width: 420px; display: none; font-size: 14px; line-height: 1.6; }
+  #help h2 { margin: 0 0 8px; color: var(--accent); }
+  #help kbd { background: rgba(255,255,255,0.12); border: 1px solid var(--panel-edge);
+    border-radius: 5px; padding: 1px 6px; font-family: inherit; }
+  #toast { position: fixed; left: 50%; bottom: 64px; transform: translateX(-50%); z-index: 6;
+    padding: 8px 16px; font-size: 13px; display: none; }
+  #status { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+</style>
+</head>
+<body>
+<canvas id="game" aria-label="Tumbleworks physics sandbox: build structures, launch vehicles and knock down targets"></canvas>
+
+<div id="hud" class="panel">
+  <span class="brand">TUMBLEWORKS</span>
+  <span class="stat"><span class="lbl">Score</span> <b id="hud-score">0</b></span>
+  <span class="stat"><span class="lbl">Parts</span> <b id="hud-parts">0</b></span>
+  <span class="stat"><span class="lbl">Time</span> <b id="hud-time">0:00</b></span>
+  <span class="stat"><span class="lbl">Challenge</span> <b id="hud-chal">Free Play</b></span>
+</div>
+
+<div id="toolbar" class="panel">
+  <h2>Build tools</h2>
+  <button class="tool active" data-tool="grab"><span class="swatch" style="background:#8fa8d8;border-radius:50% 50% 4px 4px"></span>Grab / drag<span class="key">1</span></button>
+  <button class="tool" data-tool="ball"><span class="swatch" style="background:#ff8a5c;border-radius:50%"></span>Ball<span class="key">2</span></button>
+  <button class="tool" data-tool="box"><span class="swatch" style="background:#5ec8e6"></span>Box<span class="key">3</span></button>
+  <button class="tool" data-tool="plank"><span class="swatch" style="background:#c98f4e;height:8px;margin:6px 0"></span>Plank<span class="key">4</span></button>
+  <button class="tool" data-tool="wheel"><span class="swatch" style="background:#9b7ede;border-radius:50%;border:3px solid #d9ccff"></span>Wheel<span class="key">5</span></button>
+  <button class="tool" data-tool="spring"><span class="swatch" style="background:transparent;border:2px dashed #5ee6a8;border-radius:10px"></span>Spring link<span class="key">6</span></button>
+  <button class="tool" data-tool="bomb"><span class="swatch" style="background:#3a3f4d;border-radius:50%;border:2px solid #ff6b5e"></span>Bomb<span class="key">7</span></button>
+  <button class="tool" data-tool="erase"><span class="swatch" style="background:transparent;border:2px solid #ff6b5e;border-radius:4px"></span>Erase<span class="key">8</span></button>
+  <div class="tool-sep"></div>
+  <div class="tool-row">
+    <button class="tool" id="btn-rotate" title="Rotate the part you are placing (R)">Rotate ⟳</button>
+    <button class="tool" id="btn-help" title="Show help (H)">Help ?</button>
+  </div>
+  <div class="tool-sep"></div>
+  <h2>Place size</h2>
+  <div class="tool-row">
+    <button class="tool size-btn active" data-size="0">Small</button>
+    <button class="tool size-btn" data-size="1">Med</button>
+    <button class="tool size-btn" data-size="2">Big</button>
+  </div>
+</div>
+
+<div id="challenge" class="panel">
+  <h2 id="chal-title">Free Play</h2>
+  <p id="chal-desc">Build anything. Stack it, smash it, launch it. No rules — just physics.</p>
+  <div class="goal" id="chal-goal"></div>
+  <p class="hint" id="chal-hint"></p>
+  <button class="chal-btn active" data-chal="free">▸ Free Play</button>
+  <button class="chal-btn" data-chal="tower">▸ Challenge: Tower Test</button>
+  <button class="chal-btn" data-chal="bridge">▸ Challenge: Bridge the Gap</button>
+  <button class="chal-btn" data-chal="knockdown">▸ Challenge: Knock 'Em Down</button>
+</div>
+
+<div id="controls" class="panel">
+  <button id="btn-pause" title="Pause (Space)">⏸ Pause</button>
+  <button id="btn-slow" title="Slow motion (S)">½× Slow-mo</button>
+  <button id="btn-grav" title="Flip gravity (G)">⇅ Flip gravity</button>
+  <label>Gravity <input id="grav-slider" type="range" min="20" max="200" value="100"></label>
+  <label>Wind <input id="wind-slider" type="range" min="-100" max="100" value="0"></label>
+  <button id="btn-clear" class="danger" title="Clear all player parts (C)">✕ Clear</button>
+</div>
+
+<div id="banner" class="panel"><h1 id="banner-title"></h1><p id="banner-sub"></p></div>
+<div id="toast" class="panel"></div>
+
+<div id="help" class="panel">
+  <h2>How to play Tumbleworks</h2>
+  <p><b>Build:</b> pick a tool on the left, click the sky to drop a part. Drag a placed part to move it, drag with the grab tool to throw it.</p>
+  <p><b>Spring link:</b> click one part, then click another — a spring joins them. Build cars, cranes, catapults.</p>
+  <p><b>Bomb:</b> click anywhere to detonate a blast that throws everything nearby.</p>
+  <p><b>Keys:</b> <kbd>1–8</kbd> tools · <kbd>R</kbd> rotate · <kbd>Space</kbd> pause · <kbd>S</kbd> slow-mo · <kbd>G</kbd> flip gravity · <kbd>C</kbd> clear · <kbd>H</kbd> help.</p>
+  <p><b>Challenges:</b> pick one on the right. Tower Test wants a tall stack that holds; Bridge the Gap wants a ball rolled across your bridge; Knock 'Em Down wants every target crate off its perch.</p>
+  <p><button id="btn-close-help" style="padding:7px 14px;border-radius:8px;border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.08);color:#eef3ff;cursor:pointer">Got it</button></p>
+</div>
+
+<p id="status" role="status" aria-live="polite"></p>
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>
