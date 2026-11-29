@@ -1,5 +1,9 @@
 # Tumbleworks — Physics Sandbox
 
+[![make.fun bounty](https://img.shields.io/badge/make.fun-bounty-blue)](https://make.fun/bounty/best-physics-sandbox-game-20261129-0300) [![vanilla JS — no dependencies](https://img.shields.io/badge/vanilla%20JS-no%20dependencies-brightgreen)](https://make.fun/bounty/best-physics-sandbox-game-20261129-0300)
+
+Entry for the [make.fun best-physics-sandbox-game bounty](https://make.fun/bounty/best-physics-sandbox-game-20261129-0300) (29 Nov 2026).
+
 A complete original 2D physics sandbox game in plain static files — no build
 step, no network requests, no third-party engine. Open `game/index.html` in a
 desktop browser and play.
